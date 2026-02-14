@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>💘</title>
+  <style>
+    :root {
+      --red: #e11d48;
+      --pink: #fb7185;
+      --bg: #fff7f9;
+      --text: #111827;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(circle at 20% 20%, #ffe4ea 0%, var(--bg) 40%, #fff 100%);
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+    }
+
+    /* Floating hearts background */
+    .hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.35;
+      overflow: hidden;
+    }
+    .heart {
+      position: absolute;
+      width: 18px; height: 18px;
+      transform: rotate(45deg);
+      background: var(--pink);
+      border-radius: 4px;
+      animation: floatUp linear infinite;
+      filter: drop-shadow(0 6px 10px rgba(225, 29, 72, 0.15));
+    }
+    .heart::before, .heart::after {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      background: var(--pink);
+      border-radius: 50%;
+    }
+    .heart::before { left: -9px; top: 0; }
+    .heart::after  { top: -9px; left: 0; }
+
+    @keyframes floatUp {
+      from { transform: translateY(20vh) rotate(45deg); opacity: 0; }
+      10%  { opacity: 0.85; }
+      to   { transform: translateY(-120vh) rotate(45deg); opacity: 0; }
+    }
+
+    .card {
+      position: relative;
+      width: min(560px, 92vw);
+      background: rgba(255,255,255,0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(225, 29, 72, 0.18);
+      border-radius: 24px;
+      box-shadow: 0 18px 60px rgba(17, 24, 39, 0.12);
+      padding: 34px 28px 28px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 4vw, 44px);
+      letter-spacing: -0.02em;
+      color: var(--red);
+      text-shadow: 0 6px 18px rgba(225, 29, 72, 0.18);
+    }
+    .sub {
+      margin: 0 0 22px;
+      font-size: 16px;
+      opacity: 0.85;
+    }
+
+    .btnRow {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 0;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+      user-select: none;
+    }
+    #yesBtn {
+      background: var(--red);
+      color: white;
+      box-shadow: 0 10px 22px rgba(225, 29, 72, 0.28);
+    }
+    #yesBtn:hover { transform: translateY(-1px); }
+    #yesBtn:active { transform: translateY(1px) scale(0.99); }
+
+    #noBtn {
+      background: #ffe4ea;
+      color: #9f1239;
+      box-shadow: 0 10px 18px rgba(225, 29, 72, 0.12);
+      position: relative; /* becomes absolute when it starts dodging */
+    }
+
+    .popup {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(17,24,39,0.35);
+      padding: 18px;
+    }
+    .popupInner {
+      width: min(520px, 92vw);
+      background: white;
+      border-radius: 22px;
+      padding: 26px 22px;
+      text-align: center;
+      border: 1px solid rgba(225, 29, 72, 0.18);
+      box-shadow: 0 24px 70px rgba(17,24,39,0.25);
+      transform: translateY(6px);
+      animation: pop .18s ease-out forwards;
+    }
+    @keyframes pop { to { transform: translateY(0); } }
+
+    .popupInner h2 {
+      margin: 0 0 10px;
+      color: var(--red);
+      font-size: 28px;
+    }
+    .popupInner p {
+      margin: 0 0 16px;
+      font-size: 16px;
+      opacity: 0.9;
+    }
+    .closeBtn {
+      background: #111827;
+      color: white;
+      opacity: 0.92;
+      padding: 10px 14px;
+    }
+
+    .tiny {
+      margin-top: 16px;
+      font-size: 12px;
+      opacity: 0.55;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="hearts" id="hearts"></div>
+
+  <div class="card">
+    <h1>Will you be my valentine?</h1>
+    <p class="sub">💌 (Answer carefully…)</p>
+
+    <div class="btnRow" id="btnRow">
+      <button id="yesBtn">Yes</button>
+      <button id="noBtn">No</button>
+    </div>
+
+    <div class="tiny">Tip: “No” is… shy.</div>
+  </div>
+
+  <div class="popup" id="popup" aria-hidden="true">
+    <div class="popupInner">
+      <h2>Yay!! 💘</h2>
+      <p>i love you a latte ☕😉</p>
+      <button class="closeBtn" id="closeBtn">ok ok i’m smiling</button>
+    </div>
+  </div>
+
+  <script>
+    // --- hearts background ---
+    const hearts = document.getElementById("hearts");
+    const HEART_COUNT = 18;
+
+    function rand(min, max) { return Math.random() * (max - min) + min; }
+
+    for (let i = 0; i < HEART_COUNT; i++) {
+      const h = document.createElement("div");
+      h.className = "heart";
+      const size = rand(10, 22);
+      h.style.width = size + "px";
+      h.style.height = size + "px";
+      h.style.left = rand(0, 100) + "vw";
+      h.style.top = rand(10, 110) + "vh";
+      h.style.animationDuration = rand(6, 14) + "s";
+      h.style.animationDelay = rand(0, 6) + "s";
+      h.style.opacity = rand(0.25, 0.85);
+      hearts.appendChild(h);
+    }
+
+    // --- yes popup ---
+    const yesBtn = document.getElementById("yesBtn");
+    const popup = document.getElementById("popup");
+    const closeBtn = document.getElementById("closeBtn");
+
+    yesBtn.addEventListener("click", () => {
+      popup.style.display = "grid";
+      popup.setAttribute("aria-hidden", "false");
+      confettiBurst();
+    });
+
+    closeBtn.addEventListener("click", () => {
+      popup.style.display = "none";
+      popup.setAttribute("aria-hidden", "true");
+    });
+
+    popup.addEventListener("click", (e) => {
+      if (e.target === popup) closeBtn.click();
+    });
+
+    // --- no button dodges cursor ---
+    const noBtn = document.getElementById("noBtn");
+    const btnRow = document.getElementById("btnRow");
+
+    let dodging = false;
+
+    function moveNoButton() {
+      const pad = 12;
+      const rect = noBtn.getBoundingClientRect();
+
+      // Make it absolute inside the viewport the first time it dodges
+      if (!dodging) {
+        dodging = true;
+
+        // Lock current position
+        const currentX = rect.left;
+        const currentY = rect.top;
+
+        noBtn.style.position = "fixed";
+        noBtn.style.left = currentX + "px";
+        noBtn.style.top  = currentY + "px";
+        noBtn.style.zIndex = 10;
+      }
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      const maxX = vw - rect.width - pad;
+      const maxY = vh - rect.height - pad;
+
+      // Pick a new spot that's not too close to the current spot
+      let newX, newY;
+      let tries = 0;
+      do {
+        newX = rand(pad, maxX);
+        newY = rand(pad, maxY);
+        tries++;
+      } while (tries < 8 && Math.hypot(newX - rect.left, newY - rect.top) < 140);
+
+      noBtn.style.left = newX + "px";
+      noBtn.style.top  = newY + "px";
+    }
+
+    // Trigger on hover and also when cursor gets near
+    noBtn.addEventListener("mouseenter", moveNoButton);
+    noBtn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      moveNoButton();
+    });
+
+    document.addEventListener("mousemove", (e) => {
+      const rect = noBtn.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+      if (dist < 90) moveNoButton();
+    });
+
+    // --- tiny confetti burst (no library) ---
+    function confettiBurst() {
+      const N = 32;
+      for (let i = 0; i < N; i++) {
+        const dot = document.createElement("div");
+        dot.style.position = "fixed";
+        dot.style.left = (window.innerWidth / 2 + rand(-40, 40)) + "px";
+        dot.style.top  = (window.innerHeight / 2 + rand(-40, 40)) + "px";
+        dot.style.width = rand(6, 10) + "px";
+        dot.style.height = dot.style.width;
+        dot.style.borderRadius = "999px";
+        dot.style.background = ["#e11d48", "#fb7185", "#fecdd3", "#111827"][Math.floor(rand(0, 4))];
+        dot.style.zIndex = 9999;
+        document.body.appendChild(dot);
+
+        const dx = rand(-240, 240);
+        const dy = rand(-260, 80);
+        const rot = rand(0, 360);
+        const dur = rand(650, 1050);
+
+        const start = performance.now();
+        function anim(t) {
+          const p = Math.min(1, (t - start) / dur);
+          const ease = 1 - Math.pow(1 - p, 3);
+          dot.style.transform = `translate(${dx * ease}px, ${dy * ease + 220 * ease * ease}px) rotate(${rot * ease}deg)`;
+          dot.style.opacity = String(1 - p);
+          if (p < 1) requestAnimationFrame(anim);
+          else dot.remove();
+        }
+        requestAnimationFrame(anim);
+      }
+    }
+  </script>
+</body>
+</html>
